@@ -1,0 +1,67 @@
+name: Update muxbay formula from npm
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-muxbay
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check npm registry and update Formula/muxbay.rb
+        id: check
+        run: |
+          set -euo pipefail
+          META=$(curl -fsSL https://registry.npmjs.org/muxbay/latest)
+          VERSION=$(printf '%s' "$META" | jq -r '.version')
+          TARBALL=$(printf '%s' "$META" | jq -r '.dist.tarball')
+          if [ -z "$VERSION" ] || [ "$VERSION" = "null" ] || [ -z "$TARBALL" ] || [ "$TARBALL" = "null" ]; then
+            echo "Failed to read muxbay metadata from npm" >&2
+            exit 1
+          fi
+
+          CURRENT_URL=$(grep -E '^\s*url "' Formula/muxbay.rb | sed -E 's/.*"([^"]+)".*/\1/')
+          if [ "$CURRENT_URL" = "$TARBALL" ]; then
+            echo "Formula/muxbay.rb is already up to date (v$VERSION)."
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "Updating muxbay formula to v$VERSION ($TARBALL)"
+          curl -fsSL "$TARBALL" -o /tmp/muxbay.tgz
+          SHA256=$(sha256sum /tmp/muxbay.tgz | awk '{print $1}')
+          rm -f /tmp/muxbay.tgz
+
+          python3 - "$TARBALL" "$SHA256" <<'PY'
+          import pathlib, re, sys
+          url, sha = sys.argv[1], sys.argv[2]
+          p = pathlib.Path("Formula/muxbay.rb")
+          s = p.read_text()
+          s, n1 = re.subn(r'(\s*url\s+")[^"]+(")', rf'\g<1>{url}\g<2>', s, count=1)
+          s, n2 = re.subn(r'(\s*sha256\s+")[^"]+(")', rf'\g<1>{sha}\g<2>', s, count=1)
+          assert n1 == 1 and n2 == 1, f"Unexpected replacements: url={n1}, sha256={n2}"
+          p.write_text(s)
+          PY
+
+          ruby -c Formula/muxbay.rb
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "updated=true" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push updated formula
+        if: steps.check.outputs.updated == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/muxbay.rb
+          git commit -m "chore(muxbay): update formula to v${{ steps.check.outputs.version }}"
+          git push origin HEAD:main
