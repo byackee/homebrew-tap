@@ -22,4 +22,4 @@ muxbay
 ```
 
 > Or run anywhere with zero Homebrew setup: `npx muxbay@latest`
-> Docs & Showcase: [byackee.github.io/muxbay](https://byackee.github.io/muxbay/)
+> Docs & Showcase: [dataweave-labs.github.io/muxbay](https://dataweave-labs.github.io/muxbay/)
