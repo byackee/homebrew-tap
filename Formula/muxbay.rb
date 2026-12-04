@@ -1,8 +1,8 @@
 class Muxbay < Formula
   desc "Multi-agent terminal & chat cockpit for Claude Code, Codex, Gemini, and Pi"
   homepage "https://dataweave-labs.github.io/muxbay/"
-  url "https://registry.npmjs.org/muxbay/-/muxbay-0.7.0.tgz"
-  sha256 "f4ea92508a641368438094d53c7bb15c87f401417cb5f7102416066cd3ccbddc"
+  url "https://registry.npmjs.org/muxbay/-/muxbay-0.8.0.tgz"
+  sha256 "52896d60c791a44ab74fe875795f0d50431fc53a33583890aecc2d6132e21040"
   license "MIT"
 
   depends_on "node"
